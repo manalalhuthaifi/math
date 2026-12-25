@@ -1583,6 +1583,13 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
 })();
 
 </script>
+<style>
+.login-form { display: grid; gap: 14px; width: min(100%, 360px); text-align: start; }
+.login-form label { display: grid; gap: 6px; font-weight: 600; color: var(--plum); }
+.login-form input { font: inherit; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+.login-form input:focus { border-color: var(--pink); outline: none; }
+.login-msg { min-height: 1.4em; color: var(--no); font-weight: 600; text-align: center; }
+</style>
 <script>
 /* منطق العرض: الشاشات، التقدم، الأسئلة، الصوت. البيانات في data/ */
 (function () {
@@ -1595,15 +1602,117 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
 
   /* ---------- الحالة المحفوظة ---------- */
   function defState() { return { stars: {}, done: {}, seenWorld: {}, seenFinal: false, muted: false }; }
-  function load() {
-    try {
-      var r = localStorage.getItem(KEY);
-      if (r) { var o = JSON.parse(r); var d = defState(); for (var k in d) if (o && o[k] !== undefined) d[k] = o[k]; return d; }
-    } catch (e) {}
-    return defState();
+  var S = defState();
+  var ME = null; // الطالبة المسجّلة الحالية (من /api/me)
+  var saveTimer = null;
+  // الحفظ على الخادم: يتأخر قليلًا ثم يرسل الحالة كاملة، ويُرسل فورًا عند مغادرة الصفحة
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(sendState, 400);
   }
-  var S = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function sendState() {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (!ME) return;
+    fetch('/api/progress', {
+      method: 'PUT', credentials: 'same-origin', keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: S })
+    }).catch(function () {});
+  }
+  window.addEventListener('pagehide', sendState);
+  function startSession(me) {
+    return fetch('/api/progress', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var base = defState();
+        if (d && d.state) for (var k in base) if (d.state[k] !== undefined) base[k] = d.state[k];
+        S = base; ME = me;
+        screenStart();
+      });
+  }
+  function boot() {
+    fetch('/api/me', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (me) { if (me) return startSession(me); screenLogin(); })
+      .catch(function () { screenLogin(); });
+  }
+  var SIGNUP_ERRORS = {
+    username: 'اسم المستخدم يتكوّن من 3 إلى 40 حرفًا إنجليزيًا أو أرقام، ويُسمح بالنقطة والشرطة',
+    password: 'كلمة المرور يجب ألا تقل عن 6 أحرف',
+    name: 'اكتبي اسمك الكامل',
+    class: 'اكتبي اسم فصلك',
+    taken: 'اسم المستخدم مستخدم سابقًا، اختاري اسمًا آخر',
+    failed: 'تعذّر إنشاء الحساب، حاولي مرة أخرى'
+  };
+  function screenSignup(msg) {
+    view = { name: 'signup' };
+    setScreen(
+      '<section class="start"><div class="start-card">' +
+      '<p class="kicker">' + D.meta.grade + '</p>' +
+      '<h1>إنشاء حساب</h1>' +
+      '<form id="signupForm" class="login-form">' +
+      '<label>الاسم الكامل<input name="name" required maxlength="80" autocomplete="name"></label>' +
+      '<label>الفصل<input name="class" required maxlength="40" placeholder="مثال: أولى ثانوي 1"></label>' +
+      '<label>اسم المستخدم<input name="username" required maxlength="40" autocomplete="username" dir="ltr"></label>' +
+      '<label>كلمة المرور<input name="password" type="password" required minlength="6" maxlength="200" autocomplete="new-password"></label>' +
+      '<p class="login-msg" id="signupMsg" role="alert">' + (msg || '') + '</p>' +
+      '<button type="submit" class="btn btn-primary btn-xl">إنشاء الحساب</button>' +
+      '</form><button type="button" class="btn btn-quiet" id="toLogin">لديّ حساب، سجّلي الدخول</button>' +
+      '</div></section>', 'is-start');
+    document.getElementById('toLogin').addEventListener('click', function () { screenLogin(); });
+    var f = document.getElementById('signupForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      var data = { name: f.name.value, class: f['class'].value, username: f.username.value, password: f.password.value };
+      fetch('/api/signup', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      }).then(function (r) {
+        if (r.ok) return r.json().then(function (me) { return startSession(me); });
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          throw new Error(SIGNUP_ERRORS[j.error] ? j.error : 'failed');
+        });
+      }).catch(function (err) {
+        btn.disabled = false;
+        document.getElementById('signupMsg').textContent = SIGNUP_ERRORS[err.message] || SIGNUP_ERRORS.failed;
+      });
+    });
+  }
+  function screenLogin(msg) {
+    view = { name: 'login' };
+    setScreen(
+      '<section class="start"><div class="start-card">' +
+      '<p class="kicker">' + D.meta.grade + '</p>' +
+      '<h1>' + D.meta.title + '</h1>' +
+      '<p class="lead">سجّلي الدخول باسم المستخدم وكلمة المرور اللذين أعطتكِ إياهما المعلمة.</p>' +
+      '<form id="loginForm" class="login-form">' +
+      '<label>اسم المستخدم<input name="username" required autocomplete="username" maxlength="40"></label>' +
+      '<label>كلمة المرور<input name="password" type="password" required autocomplete="current-password" maxlength="200"></label>' +
+      '<p class="login-msg" id="loginMsg" role="alert">' + (msg || '') + '</p>' +
+      '<button type="submit" class="btn btn-primary btn-xl">دخول</button>' +
+      '</form><button type="button" class="btn btn-quiet" id="toSignup">ليس لديكِ حساب؟ أنشئي حسابك</button>' +
+      '</div></section>', 'is-start');
+    document.getElementById('toSignup').addEventListener('click', function () { screenSignup(); });
+    var f = document.getElementById('loginForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button'); btn.disabled = true;
+      fetch('/api/login', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: f.username.value, password: f.password.value })
+      }).then(function (r) {
+        if (!r.ok) throw new Error('login');
+        return r.json();
+      }).then(function (me) { return startSession(me); })
+        .catch(function () {
+          btn.disabled = false;
+          document.getElementById('loginMsg').textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+        });
+    });
+  }
 
   /* ---------- قائمة المراحل ---------- */
   var STAGES = [];
@@ -2257,7 +2366,7 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
   }
 
   /* ---------- البداية ---------- */
-  screenStart();
+  boot();
 
   /* واجهة اختبار */
   window.__game = { S: function () { return S; }, STAGES: STAGES, show: { map: screenMap, world: screenWorld, result: screenResult }, doneCount: doneCount, starCount: starCount };
