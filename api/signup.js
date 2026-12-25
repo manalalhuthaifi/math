@@ -1,5 +1,5 @@
 import { sql } from '../lib/db.js';
-import { hashPassword, issueSessionCookie } from '../lib/auth.js';
+import { hashPassword, issueSessionCookie, TEACHER_USERNAME } from '../lib/auth.js';
 
 const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
 const CLASSES = ['أولى أول', 'أولى ثاني'];
@@ -18,6 +18,8 @@ export default async function handler(req, res) {
   if (password.length < 6 || password.length > 200) return res.status(400).json({ error: 'password' });
   if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'name' });
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'class' });
+
+  if (username === TEACHER_USERNAME) return res.status(409).json({ error: 'taken' });
 
   const hash = await hashPassword(password);
   try {
