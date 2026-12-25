@@ -2,7 +2,7 @@ import { sql } from '../lib/db.js';
 import { hashPassword, issueSessionCookie, TEACHER_USERNAME } from '../lib/auth.js';
 
 const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
-const CLASSES = ['أولى أول', 'أولى ثاني'];
+const CLASSES = ['أولى ثاني', 'أولى ثالث'];
 
 // تسجيل حساب جديد تملؤه الطالبة بنفسها، ثم تُسجَّل دخولها مباشرة
 export default async function handler(req, res) {

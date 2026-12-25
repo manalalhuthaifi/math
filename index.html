@@ -1659,7 +1659,7 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
     view = { name: 'teacher' };
     setScreen(
       '<section class="teacher"><h1>متابعة الطالبات</h1>' +
-      '<div class="t-bar"><label>الفصل <select id="tClass"><option value="">كل الفصول</option><option value="أولى أول">أولى أول</option><option value="أولى ثاني">أولى ثاني</option></select></label>' +
+      '<div class="t-bar"><label>الفصل <select id="tClass"><option value="">كل الفصول</option><option value="أولى ثاني">أولى ثاني</option><option value="أولى ثالث">أولى ثالث</option></select></label>' +
       '<button type="button" class="btn btn-ghost" id="tRefresh">تحديث</button>' +
       '<button type="button" class="btn btn-ghost" id="tLogout">خروج</button></div>' +
       '<div id="tList" role="status">جارٍ التحميل…</div></section>', 'is-teacher');
@@ -1732,7 +1732,7 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
       '<h1>إنشاء حساب</h1>' +
       '<form id="signupForm" class="login-form">' +
       '<label>الاسم الكامل<input name="name" required maxlength="80" autocomplete="name"></label>' +
-      '<label>الفصل<select name="class" required><option value="">اختاري فصلك</option><option value="أولى أول">أولى أول</option><option value="أولى ثاني">أولى ثاني</option></select></label>' +
+      '<label>الفصل<select name="class" required><option value="">اختاري فصلك</option><option value="أولى ثاني">أولى ثاني</option><option value="أولى ثالث">أولى ثالث</option></select></label>' +
       '<label>اسم المستخدم<input name="username" required maxlength="40" autocomplete="username" dir="ltr"></label>' +
       '<label>كلمة المرور<input name="password" type="password" required minlength="6" maxlength="200" autocomplete="new-password"></label>' +
       '<p class="login-msg" id="signupMsg" role="alert">' + (msg || '') + '</p>' +
