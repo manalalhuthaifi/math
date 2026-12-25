@@ -2,6 +2,7 @@ import { sql } from '../lib/db.js';
 import { hashPassword, issueSessionCookie } from '../lib/auth.js';
 
 const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
+const CLASSES = ['أولى أول', 'أولى ثاني'];
 
 // تسجيل حساب جديد تملؤه الطالبة بنفسها، ثم تُسجَّل دخولها مباشرة
 export default async function handler(req, res) {
@@ -16,7 +17,7 @@ export default async function handler(req, res) {
   if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'username' });
   if (password.length < 6 || password.length > 200) return res.status(400).json({ error: 'password' });
   if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'name' });
-  if (!cls || cls.length > 40) return res.status(400).json({ error: 'class' });
+  if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'class' });
 
   const hash = await hashPassword(password);
   try {
