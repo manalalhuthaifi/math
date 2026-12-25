@@ -1588,17 +1588,49 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
 .login-form label { display: grid; gap: 6px; font-weight: 600; color: var(--plum); }
 .login-form input { font: inherit; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
 .login-form input:focus { border-color: var(--pink); outline: none; }
-.teacher { max-width: 820px; margin: 0 auto; display: grid; gap: 16px; padding-block: 24px; }
-.t-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-.t-bar select { font: inherit; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); }
+.teacher { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 24px; }
+.teacher h2 { font-size: 1.3rem; margin-bottom: 10px; }
+.t-head { background: linear-gradient(135deg, var(--plum), var(--pink)); color: #fff; border-radius: 24px; padding: 20px 24px; display: grid; gap: 8px; }
+.t-head h1 { color: #fff; font-size: 2.2rem; }
+.t-tools, .t-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.t-filters select, .t-filters input { font: inherit; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+#tList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.t-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.t-card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px; display: grid; text-align: center; box-shadow: var(--shadow-s); }
+.t-card b { font-size: 1.8rem; color: var(--plum); }
+.t-box { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; }
+.t-level { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 36px; gap: 10px; align-items: center; width: 100%; background: none; border: 0; padding: 6px 0; text-align: start; }
+.t-tag { font-style: normal; font-weight: 700; font-size: .85rem; border-radius: 999px; padding: 1px 12px; background: #eee6ea; }
+.t-tag.top { background: #dff5ea; color: #17734c; }
+.t-tag.good { background: #efe9fb; color: #5f43a3; }
+.t-tag.help { background: #fde6e3; color: #b3261e; }
+.t-tag.early { background: #fff0c2; color: #7a5604; }
+.t-bar-bg { display: inline-block; vertical-align: middle; width: 100%; max-width: 100%; height: 10px; border-radius: 999px; background: #f3e6ec; overflow: hidden; }
+td .t-bar-bg { width: 70px; }
+.t-bar-fill { display: block; height: 100%; background: var(--pink); }
+.t-bar-fill.top { background: #17734c; }
+.t-bar-fill.good { background: #8a6bc8; }
+.t-bar-fill.help { background: #b3261e; }
+.t-bar-fill.early { background: #e9a914; }
+.t-bar-fill.none { background: #a89aa3; }
+.t-scroll { overflow-x: auto; }
+.teacher table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.teacher th, .teacher td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: start; }
 .t-st { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 16px; margin-top: 10px; }
-.t-st summary { cursor: pointer; display: flex; gap: 8px 20px; flex-wrap: wrap; }
+.t-st summary { cursor: pointer; display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; }
 .t-name { font-weight: 700; color: var(--plum); }
 .t-more { margin-top: 10px; }
 .t-more h3 { font-size: 1.05rem; margin-top: 10px; }
 .t-more ul { list-style: none; margin: 0; padding: 0; }
 .t-more small { display: block; color: var(--ink-2); }
 .t-more li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+@media print {
+  .t-tools, .t-filters { display: none !important; }
+  .t-head { background: none; color: #000; padding: 0; }
+  .t-head h1 { color: #000; }
+  .t-box, .t-card, .t-st { box-shadow: none; break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 .login-msg { min-height: 1.4em; color: var(--no); font-weight: 600; text-align: center; }
 </style>
 <script>
@@ -1655,48 +1687,191 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
     });
   }
   var TRY_LABELS = { 1: 'من أول محاولة', 2: 'محاولتان', 3: 'ظهر لها الحل' };
+  // المستوى يعتمد على نسبة الأسئلة المحلولة من أول محاولة
+  var LEVELS = [
+    { key: 'top', name: 'متميزة', note: '80% فأكثر من أول محاولة' },
+    { key: 'good', name: 'جيدة', note: 'من 60% إلى 79%' },
+    { key: 'help', name: 'تحتاج متابعة', note: 'أقل من 60%' },
+    { key: 'early', name: 'في البداية', note: 'أجابت أقل من 3 أسئلة' },
+    { key: 'none', name: 'لم تبدأ', note: 'لم تجب عن أي سؤال' }
+  ];
+  function levelName(key) { return LEVELS.filter(function (l) { return l.key === key; })[0].name; }
+  function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
+  function when(v) { return v ? new Date(v).toLocaleString('ar-SA-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+
+  // يحسب أرقام طالبة واحدة من تقدمها المحفوظ
+  function measure(s) {
+    var m = { s: s, stars: 0, done: 0, counts: [0, 0, 0], stages: [] };
+    STAGES.forEach(function (st) {
+      var t = s.tries[st.id] || {}, q = [];
+      for (var i = 0; i < QN; i++) if (TRY_LABELS[t[i]]) { m.counts[t[i] - 1]++; q[i] = t[i]; }
+      var finished = !!s.done[st.id];
+      var n = Math.max(0, Math.min(QN, Number(s.stars[st.id]) || 0));
+      m.stars += n; if (finished) m.done++;
+      m.stages.push({ st: st, q: q, finished: finished, stars: n, runs: Number(s.runs[st.id]) || 0 });
+    });
+    var answered = m.counts[0] + m.counts[1] + m.counts[2], first = m.counts[0];
+    // تقدم قديم سُجّل قبل حساب المحاولات: نعتمد على النجوم
+    if (!answered && m.done) { answered = m.done * QN; first = m.stars; }
+    m.answered = answered; m.first = first;
+    m.rate = answered ? pct(first, answered) : null;
+    m.progress = pct(m.done, TOTAL_STAGES);
+    m.level = !answered ? 'none' : answered < 3 ? 'early' : m.rate >= 80 ? 'top' : m.rate >= 60 ? 'good' : 'help';
+    return m;
+  }
+
+  function bar(value, cls) {
+    return '<span class="t-bar-bg"><span class="t-bar-fill ' + (cls || '') + '" style="width:' + value + '%"></span></span>';
+  }
+  function card(value, label) { return '<div class="t-card"><b>' + value + '</b><span>' + label + '</span></div>'; }
+  function totals(list) {
+    var r = { n: list.length, started: 0, progress: 0, stars: 0, first: 0, answered: 0 };
+    list.forEach(function (m) {
+      if (m.level !== 'none') r.started++;
+      r.progress += m.progress; r.stars += m.stars; r.first += m.first; r.answered += m.answered;
+    });
+    r.progress = r.n ? Math.round(r.progress / r.n) : 0;
+    r.stars = r.n ? Math.round(r.stars * 10 / r.n) / 10 : 0;
+    r.rate = r.answered ? pct(r.first, r.answered) + '%' : '—';
+    return r;
+  }
+
+  function overview(list) {
+    var t = totals(list);
+    var html = '<div class="t-cards">' + card(t.n, 'عدد الطالبات') + card(t.started, 'بدأن اللعب') +
+      card(t.progress + '%', 'متوسط إنجاز المراحل') + card('<bdi dir="ltr">' + t.stars + ' / ' + TOTAL_STARS + '</bdi>', 'متوسط النجوم') +
+      card(t.rate, 'إجابات من أول محاولة') + '</div>';
+
+    html += '<div class="t-box"><h2>مستويات الطالبات</h2>';
+    LEVELS.forEach(function (l) {
+      var c = list.filter(function (m) { return m.level === l.key; }).length;
+      html += '<button type="button" class="t-level" data-level="' + l.key + '"><span><i class="t-tag ' + l.key + '">' + l.name + '</i> <small>' + l.note + '</small></span>' +
+        bar(pct(c, list.length), l.key) + '<b>' + c + '</b></button>';
+    });
+    return html + '</div>';
+  }
+
+  function classReport(all) {
+    var names = ['أولى ثاني', 'أولى ثالث'];
+    all.forEach(function (m) { if (names.indexOf(m.s.class) < 0) names.push(m.s.class); });
+    return '<div class="t-box"><h2>مقارنة الفصول</h2><div class="t-scroll"><table><thead><tr><th>الفصل</th><th>الطالبات</th><th>بدأن</th><th>متوسط الإنجاز</th><th>متوسط النجوم</th><th>من أول محاولة</th></tr></thead><tbody>' +
+      names.map(function (name) {
+        var t = totals(all.filter(function (m) { return m.s.class === name; }));
+        return '<tr><td>' + esc(name) + '</td><td>' + t.n + '</td><td>' + t.started + '</td><td>' + t.progress + '%</td><td>' + t.stars + '</td><td>' + t.rate + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
+  // تقرير المراحل: الأصعب أولًا (أقل نسبة إجابة من أول محاولة)
+  function stageReport(list) {
+    var rows = STAGES.map(function (st, i) {
+      var r = { st: st, finished: 0, first: 0, second: 0, shown: 0 };
+      list.forEach(function (m) {
+        var x = m.stages[i];
+        if (x.finished) r.finished++;
+        x.q.forEach(function (v) { if (v === 1) r.first++; else if (v === 2) r.second++; else if (v === 3) r.shown++; });
+      });
+      r.answered = r.first + r.second + r.shown;
+      r.rate = r.answered ? pct(r.first, r.answered) : null;
+      return r;
+    }).filter(function (r) { return r.answered || r.finished; })
+      .sort(function (a, b) { return (a.rate === null ? 101 : a.rate) - (b.rate === null ? 101 : b.rate); });
+    if (!rows.length) return '<div class="t-box"><h2>تقرير المراحل</h2><p>لا توجد بيانات بعد.</p></div>';
+    return '<div class="t-box"><h2>تقرير المراحل (الأصعب أولًا)</h2><div class="t-scroll"><table><thead><tr><th>المرحلة</th><th>أكملنها</th><th>من أول محاولة</th><th>محاولتان</th><th>ظهر الحل</th><th>نسبة الإتقان</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td>' + r.st.w.name + ' — ' + r.st.title + '</td><td>' + r.finished + '</td><td>' + r.first + '</td><td>' + r.second + '</td><td>' + r.shown + '</td><td>' +
+          (r.rate === null ? '—' : bar(r.rate) + ' ' + r.rate + '%') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
+  function studentRow(m) {
+    var s = m.s, detail = '';
+    D.worlds.forEach(function (w) {
+      detail += '<h3>' + w.name + '</h3><ul>';
+      m.stages.filter(function (x) { return x.st.w === w; }).forEach(function (x) {
+        var parts = [];
+        x.q.forEach(function (v, i) { if (v) parts.push('س' + (i + 1) + ': ' + TRY_LABELS[v]); });
+        var status = x.finished ? x.stars + ' من ' + QN + ' نجوم' : parts.length ? 'بدأتها ولم تكملها' : 'لم تبدأها';
+        detail += '<li><div><span>' + x.st.title + '</span>' +
+          (parts.length ? '<small>' + parts.join(' · ') + (x.runs > 1 ? ' · حلّت المرحلة ' + x.runs + ' مرات' : '') + '</small>' : '') +
+          '</div><b>' + status + '</b></li>';
+      });
+      detail += '</ul>';
+    });
+    return '<details class="t-st"><summary><span class="t-name">' + esc(s.name) + '</span><i class="t-tag ' + m.level + '">' + levelName(m.level) + '</i>' +
+      '<span>' + esc(s.class) + '</span><span>النجوم: <b><bdi dir="ltr">' + m.stars + ' / ' + TOTAL_STARS + '</bdi></b></span><span>المراحل: <b><bdi dir="ltr">' + m.done + ' / ' + TOTAL_STAGES + '</bdi></b></span>' +
+      '<span>من أول محاولة: <b>' + (m.rate === null ? '—' : m.rate + '%') + '</b></span></summary>' +
+      '<div class="t-more"><p>الأسئلة: من أول محاولة <b>' + m.counts[0] + '</b> · من المحاولة الثانية <b>' + m.counts[1] + '</b> · ظهر لها الحل <b>' + m.counts[2] + '</b></p>' +
+      '<p>اسم المستخدم: <bdi>' + esc(s.username) + '</bdi> · آخر نشاط: ' + when(s.updatedAt) + '</p>' + detail + '</div></details>';
+  }
+
+  // تصدير يفتح في Excel
+  function exportCsv(list) {
+    function cell(v) {
+      var t = String(v);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // حتى لا يُنفَّذ النص كمعادلة
+      return '"' + t.replace(/"/g, '""') + '"';
+    }
+    var rows = [['الاسم', 'الفصل', 'اسم المستخدم', 'المستوى', 'النجوم', 'المراحل المكتملة', 'من أول محاولة', 'محاولتان', 'ظهر الحل', 'نسبة أول محاولة %', 'آخر نشاط']];
+    list.forEach(function (m) {
+      rows.push([m.s.name, m.s.class, m.s.username, levelName(m.level), m.stars, m.done, m.counts[0], m.counts[1], m.counts[2], m.rate === null ? '' : m.rate, when(m.s.updatedAt)]);
+    });
+    var text = '\ufeff' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'تقرير-الطالبات.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
   function screenTeacher() {
     view = { name: 'teacher' };
+    function option(v, t) { return '<option value="' + v + '">' + t + '</option>'; }
     setScreen(
-      '<section class="teacher"><h1>متابعة الطالبات</h1>' +
-      '<div class="t-bar"><label>الفصل <select id="tClass"><option value="">كل الفصول</option><option value="أولى ثاني">أولى ثاني</option><option value="أولى ثالث">أولى ثالث</option></select></label>' +
-      '<button type="button" class="btn btn-ghost" id="tRefresh">تحديث</button>' +
-      '<button type="button" class="btn btn-ghost" id="tLogout">خروج</button></div>' +
-      '<div id="tList" role="status">جارٍ التحميل…</div></section>', 'is-teacher');
-    var box = document.getElementById('tList');
-    var select = document.getElementById('tClass');
-    var students = null;
-    function row(s) {
-      var stars = 0, done = 0, detail = '', counts = [0, 0, 0];
-      D.worlds.forEach(function (w) {
-        detail += '<h3>' + w.name + '</h3><ul>';
-        w.stages.forEach(function (st) {
-          var finished = !!s.done[st.id];
-          var n = Math.max(0, Math.min(QN, Number(s.stars[st.id]) || 0));
-          stars += n; if (finished) done++;
-          var t = s.tries[st.id] || {}, parts = [];
-          for (var q = 0; q < QN; q++) {
-            if (!TRY_LABELS[t[q]]) continue;
-            counts[t[q] - 1]++;
-            parts.push('س' + (q + 1) + ': ' + TRY_LABELS[t[q]]);
-          }
-          var status = finished ? n + ' من ' + QN + ' نجوم' : parts.length ? 'بدأتها ولم تكملها' : 'لم تبدأها';
-          var runs = Number(s.runs[st.id]) || 0;
-          detail += '<li><div><span>' + st.title + '</span>' +
-            (parts.length ? '<small>' + parts.join(' · ') + (runs > 1 ? ' · حلّت المرحلة ' + runs + ' مرات' : '') + '</small>' : '') +
-            '</div><b>' + status + '</b></li>';
-        });
-        detail += '</ul>';
+      '<section class="teacher"><header class="t-head"><p>' + D.meta.grade + ' · ' + D.meta.title + '</p><h1>لوحة المعلمة</h1>' +
+      '<div class="t-tools"><button type="button" class="btn btn-ghost" id="tRefresh">تحديث</button>' +
+      '<button type="button" class="btn btn-ghost" id="tCsv">تنزيل Excel</button>' +
+      '<button type="button" class="btn btn-ghost" id="tPrint">طباعة التقرير</button>' +
+      '<button type="button" class="btn btn-ghost" id="tLogout">خروج</button></div></header>' +
+      '<div class="t-filters"><label>الفصل <select id="tClass">' + option('', 'كل الفصول') + option('أولى ثاني', 'أولى ثاني') + option('أولى ثالث', 'أولى ثالث') + '</select></label></div>' +
+      '<div id="tList" role="status">جارٍ التحميل…</div>' +
+      '<div id="tStudents" hidden><h2>الطالبات</h2><div class="t-filters">' +
+      '<input id="tSearch" type="search" placeholder="ابحثي باسم الطالبة" aria-label="بحث باسم الطالبة">' +
+      '<label>المستوى <select id="tLevel">' + option('', 'الكل') + LEVELS.map(function (l) { return option(l.key, l.name); }).join('') + '</select></label>' +
+      '<label>الترتيب <select id="tSort">' + option('name', 'الاسم') + option('stars', 'الأعلى نجومًا') + option('rate', 'الأقل إتقانًا') + option('recent', 'الأحدث نشاطًا') + '</select></label>' +
+      '</div><div id="tRows"></div></div></section>', 'is-teacher');
+
+    function $(id) { return document.getElementById(id); }
+    var box = $('tList'), students = null;
+    function inClass() {
+      var c = $('tClass').value;
+      return students.filter(function (m) { return !c || m.s.class === c; });
+    }
+    function shown() {
+      var q = $('tSearch').value.trim(), level = $('tLevel').value, sort = $('tSort').value;
+      return inClass().filter(function (m) {
+        return (!q || m.s.name.indexOf(q) >= 0) && (!level || m.level === level);
+      }).sort(function (a, b) {
+        if (sort === 'stars') return b.stars - a.stars;
+        if (sort === 'rate') return (a.rate === null ? 101 : a.rate) - (b.rate === null ? 101 : b.rate);
+        if (sort === 'recent') return String(b.s.updatedAt || '').localeCompare(String(a.s.updatedAt || ''));
+        return a.s.name.localeCompare(b.s.name, 'ar');
       });
-      var last = s.updatedAt ? new Date(s.updatedAt).toLocaleString('ar-SA-u-ca-gregory') : 'لم تبدأ بعد';
-      return '<details class="t-st"><summary><span class="t-name">' + esc(s.name) + '</span><span>' + esc(s.class) + '</span>' +
-        '<span>النجوم: <b>' + stars + ' / ' + TOTAL_STARS + '</b></span><span>المراحل: <b>' + done + ' / ' + TOTAL_STAGES + '</b></span></summary>' +
-        '<div class="t-more"><p>الأسئلة: من أول محاولة <b>' + counts[0] + '</b> · من المحاولة الثانية <b>' + counts[1] + '</b> · ظهر لها الحل <b>' + counts[2] + '</b></p><p>اسم المستخدم: <bdi>' + esc(s.username) + '</bdi> · آخر نشاط: ' + last + '</p>' + detail + '</div></details>';
+    }
+    function drawRows() {
+      var list = shown();
+      $('tRows').innerHTML = '<p>المعروض: <b>' + list.length + '</b></p>' + list.map(studentRow).join('');
     }
     function draw() {
       if (!students) return;
-      var list = students.filter(function (s) { return !select.value || s.class === select.value; });
-      box.innerHTML = '<p>عدد الطالبات: <b>' + list.length + '</b></p>' + list.map(row).join('');
+      var list = inClass();
+      box.innerHTML = overview(list) + classReport(students) + stageReport(list);
+      box.querySelectorAll('.t-level').forEach(function (b) {
+        b.addEventListener('click', function () {
+          $('tLevel').value = b.getAttribute('data-level'); drawRows(); $('tStudents').scrollIntoView();
+        });
+      });
+      $('tStudents').hidden = false;
+      drawRows();
     }
     function loadStudents() {
       box.textContent = 'جارٍ التحميل…';
@@ -1706,12 +1881,17 @@ window.PRINT_CSS = "\n@page{size:A4;margin:14mm 14mm 16mm}\nhtml,body{background
           if (!r.ok) throw new Error('teacher');
           return r.json();
         })
-        .then(function (d) { if (d) { students = d.students; draw(); } })
+        .then(function (d) { if (d) { students = d.students.map(measure); draw(); } })
         .catch(function () { box.textContent = 'تعذّر تحميل البيانات، اضغطي «تحديث»'; });
     }
-    select.addEventListener('change', draw);
-    document.getElementById('tRefresh').addEventListener('click', loadStudents);
-    document.getElementById('tLogout').addEventListener('click', function () {
+    $('tClass').addEventListener('change', draw);
+    $('tLevel').addEventListener('change', drawRows);
+    $('tSort').addEventListener('change', drawRows);
+    $('tSearch').addEventListener('input', drawRows);
+    $('tRefresh').addEventListener('click', loadStudents);
+    $('tCsv').addEventListener('click', function () { if (students) exportCsv(shown()); });
+    $('tPrint').addEventListener('click', function () { window.print(); });
+    $('tLogout').addEventListener('click', function () {
       fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).then(function () { screenLogin(); });
     });
     loadStudents();
